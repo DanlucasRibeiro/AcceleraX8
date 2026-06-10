@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accelera X8 - Placar ao vivo</title>
+    <meta name="description" content="Painel de exibição ao vivo." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <div class="shell">
+        <header class="race-header">
+          <div class="f1-stripe"></div>
+          <div class="checker-flag" aria-hidden="true"></div>
+          <div class="header-content">
+            <div class="brand-group">
+              <div class="brand-mark"><span>AX8</span></div>
+              <div>
+                <div id="race-subtitle" class="eyebrow">R200 RFID · Aguardando</div>
+                <h1>Accelera X8 <span>Painel de Exibição</span></h1>
+              </div>
+            </div>
+            <div class="race-clock">
+              <div class="eyebrow">Tempo restante</div>
+              <div id="clock">10:00</div>
+            </div>
+          </div>
+        </header>
+
+        <section class="status-grid" aria-label="Status da corrida">
+          <article id="flag-card" class="status-card status-success">
+            <div>
+              <div class="status-title">Bandeira</div>
+              <div id="flag-status" class="status-value">AGUARDANDO</div>
+            </div>
+            <span class="pulse-dot" aria-hidden="true"></span>
+          </article>
+          <article class="status-card status-accent">
+            <div>
+              <div class="status-title">Sensor</div>
+              <div id="sensor-status" class="status-value">OFFLINE</div>
+            </div>
+          </article>
+          <article class="status-card status-primary">
+            <div>
+              <div class="status-title">Limite</div>
+              <div id="race-limit" class="status-value">40 VOLTAS</div>
+            </div>
+          </article>
+          <article class="status-card status-neutral">
+            <div>
+              <div class="status-title">Melhor tempo</div>
+              <div id="race-message" class="status-value">Aguardando</div>
+            </div>
+          </article>
+        </section>
+
+        <section class="scoreboard" aria-label="Placar de carrinhos">
+          <div class="score-head">
+            <span>Pos</span>
+            <span class="desktop-only">Tag</span>
+            <span>Carrinho</span>
+            <span>Voltas</span>
+            <span>Melhor</span>
+            <span class="desktop-only">Última</span>
+            <span>Status</span>
+          </div>
+          <ul id="drivers" class="drivers"></ul>
+        </section>
+
+        <footer class="footer">
+          <span class="live-status">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="ws-status">Server desconectado</span>
+          </span>
+          <span>Produzido por Flower Engenharia</span>
+        </footer>
+      </div>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
