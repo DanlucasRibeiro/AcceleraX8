@@ -1,7 +1,7 @@
 import re
 import time
 from dataclasses import dataclass, field
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 
 import server
 
@@ -12,6 +12,7 @@ except ImportError:
     serial = None
     list_ports = None
 
+SERIAL_EXCEPTIONS = (OSError,) if serial is None else (OSError, serial.SerialException)
 
 TAG_RE = re.compile(r"(0x[0-9a-fA-F]{8,}|[0-9a-fA-F]{12,})")
 ANTI_RELEITURA_SEG = 3.0
@@ -36,9 +37,28 @@ class EstadoLocal:
     leituras_recentes: dict = field(default_factory=dict)
     parar_sensor: Event = field(default_factory=Event)
     porta_serial: str = ""
+    conexao_serial: object | None = None
+    serial_lock: Lock = field(default_factory=Lock)
 
 
 estado = EstadoLocal()
+
+
+def enviar_comando_arduino(comando):
+    with estado.serial_lock:
+        conexao = estado.conexao_serial
+        if conexao is None or not getattr(conexao, "is_open", False):
+            server.atualizar_config(mensagem="Serial nao conectada para enviar comando ao Arduino")
+            return False
+
+        try:
+            conexao.write(f"{comando}\n".encode("utf-8"))
+            conexao.flush()
+        except SERIAL_EXCEPTIONS as exc:
+            server.atualizar_config(mensagem=f"Falha ao enviar comando ao Arduino: {exc}")
+            return False
+
+    return True
 
 
 def normalizar_tag(valor):
@@ -177,6 +197,8 @@ def preparar_corrida(comando):
     estado.inicio_monotonic = time.monotonic()
     estado.leituras_recentes.clear()
 
+    comando_enviado = enviar_comando_arduino("iniciar")
+
     server.substituir_estado(estado.carros)
     server.atualizar_config(
         status="correndo",
@@ -184,7 +206,11 @@ def preparar_corrida(comando):
         tempo_limite=estado.tempo_limite,
         tempo_restante=estado.tempo_limite,
         safety_car=False,
-        mensagem="Corrida em andamento",
+        mensagem=(
+            "Corrida em andamento - semaforo iniciado"
+            if comando_enviado
+            else "Corrida em andamento - falha ao iniciar semaforo"
+        ),
     )
 
 
@@ -294,6 +320,9 @@ def loop_sensor():
             time.sleep(3)
             continue
 
+        with estado.serial_lock:
+            estado.conexao_serial = conexao
+
         try:
             while not estado.parar_sensor.is_set():
                 linha = conexao.readline().decode("utf-8", errors="ignore").strip()
@@ -309,10 +338,13 @@ def loop_sensor():
                 mensagem=f"Sensor desconectado: {exc}",
             )
         finally:
-            try:
-                conexao.close()
-            except Exception:
-                pass
+            with estado.serial_lock:
+                if estado.conexao_serial is conexao:
+                    estado.conexao_serial = None
+                try:
+                    conexao.close()
+                except Exception:
+                    pass
             server.atualizar_config(sensor_conectado=False)
             time.sleep(1)
 
